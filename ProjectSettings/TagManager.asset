@@ -9,6 +9,8 @@ TagManager:
   - enemy
   - Projectile
   - Enemy
+  - EnemySpeed
+  - EnemyStrong
   layers:
   - Default
   - TransparentFX

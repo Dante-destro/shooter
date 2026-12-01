@@ -107,10 +107,7 @@ public class EnemyNavigation : MonoBehaviour
 
         // Sumar la baja al PlayerManager (esto activará la victoria si es el último)
         PlayerManager player = FindObjectOfType<PlayerManager>();
-        if (player != null)
-        {
-            player.AddDefeatedEnemy();
-        }
+       
 
         // Destruir el objeto de la escena
         Destroy(gameObject);
