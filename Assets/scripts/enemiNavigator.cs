@@ -1,63 +1,90 @@
 using UnityEngine;
 using UnityEngine.AI;
-using System.Collections;
 
 public class EnemyNavigation : MonoBehaviour
 {
     public NavMeshAgent agent;
+
     public Transform target;
+
     public Animator enemyAnimator;
+
     public bool isDead = false;
 
-    [Header("Configuración de Persecución")]
-    public float updateTargetInterval = 0.3f; // Cada cuánto tiempo el Invoke refresca tu posición
+    //musica
 
-    [Header("Tiempos de Muerte")]
-    public float deathAnimationDuration = 5.2f; // Duración exacta de la animación de muerte
+    [Header("Sonido al caminar")]
+    public AudioSource audioSource;
+    public AudioClip walkClip;
+    public float stepInterval = 0.45f;
+    private float nextStepTime = 0f;
 
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
 
-        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
-        if (playerObj != null)
-        {
-            target = playerObj.transform;
-        }
+        target = GameObject.FindGameObjectWithTag("Player").transform;
+
+        InvokeRepeating("UpdateTarget", 3f, 2f);
 
         enemyAnimator = GetComponentInChildren<Animator>();
 
-        // Iniciamos una corrutina muy corta solo para asegurar la colocación en el NavMesh
-        StartCoroutine(InitializeAgent());
-    }
+        // Configuración de velocidad y escala según el tag del enemigo
 
-    IEnumerator InitializeAgent()
-    {
-        // Espera un frame para evitar errores de NavMeshAgent al aparecer
-        yield return null;
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
 
-        if (agent != null && agent.isOnNavMesh)
+        if (CompareTag("EnemyFast"))
         {
-            agent.isStopped = false;
-            // Arrancamos el InvokeRepeating para que empiece a perseguirte continuamente
-            InvokeRepeating("UpdateTarget", 0f, updateTargetInterval);
+            stepInterval = 0.25f; // Pasos más rápidos
+        }
+        else if (CompareTag("EnemyTank"))
+        {
+            stepInterval = 0.75f; // Pasos más lentos y pesados
+        }
+        else
+        {
+            stepInterval = 0.45f; // Ritmo normal ("Enemy")
         }
     }
 
-    // Método que ejecuta el Invoke periódicamente para actualizar la ruta
-    void UpdateTarget()
-    {
-        if (isDead || target == null || agent == null || !agent.isOnNavMesh) return;
-
-        agent.SetDestination(target.position);
-    }
 
     void Update()
     {
-        if (isDead) return;
+        if (isDead)
+        {
+            agent.isStopped = true;
+            return;
+        }
+        if (agent.velocity.magnitude > 0.1)
+        {
+            enemyAnimator.SetBool("IsMoving", true);
+        }
+        else
+        {
+            enemyAnimator.SetBool("IsMoving", false);
+        }
 
-        // Control de la animación de movimiento ("IsMoving" con I mayúscula)
-        if (agent != null && agent.isOnNavMesh && agent.desiredVelocity.magnitude > 0.1f && !agent.isStopped)
+        //musica
+
+        bool isMoving = !isDead && agent != null && agent.velocity.magnitude > 0.1f;
+
+        if (enemyAnimator != null)
+        {
+            enemyAnimator.SetBool("IsMoving", isMoving);
+        }
+
+        if (isMoving && audioSource != null && walkClip != null && Time.time >= nextStepTime)
+        {
+            audioSource.PlayOneShot(walkClip);
+            nextStepTime = Time.time + stepInterval;
+        }
+    }
+
+    private void UpdateTarget()
+    {
+        agent.destination = target.position;
+        if (agent.speed > 0.1)
         {
             enemyAnimator.SetBool("IsMoving", true);
         }
@@ -66,50 +93,12 @@ public class EnemyNavigation : MonoBehaviour
             enemyAnimator.SetBool("IsMoving", false);
         }
     }
-
     public void Die()
     {
-        if (isDead) return;
-        isDead = true;
-
-        // Cancelamos el Invoke de inmediato para que deje de buscar destino
-        CancelInvoke("UpdateTarget");
-
         Debug.Log("Enemy has died!");
-
-        // Apagamos el movimiento
-        enemyAnimator.SetBool("IsMoving", false);
-
-        // Activamos la animación de muerte
         enemyAnimator.SetTrigger("Die");
-
-        if (agent != null && agent.isOnNavMesh)
-        {
-            agent.isStopped = true;
-            agent.enabled = false;
-        }
-
-        // Desactivar el colisionador
-        Collider col = GetComponent<Collider>();
-        if (col != null)
-        {
-            col.enabled = false;
-        }
-
-        // Iniciamos la secuencia de muerte de 5.2 segundos
-        StartCoroutine(DeathSequence());
+        agent.isStopped = true;
+        isDead = true;
     }
 
-    IEnumerator DeathSequence()
-    {
-        // Espera los 5.2 segundos que dura la animación de muerte
-        yield return new WaitForSeconds(deathAnimationDuration);
-
-        // Sumar la baja al PlayerManager (esto activará la victoria si es el último)
-        PlayerManager player = FindObjectOfType<PlayerManager>();
-       
-
-        // Destruir el objeto de la escena
-        Destroy(gameObject);
-    }
 }

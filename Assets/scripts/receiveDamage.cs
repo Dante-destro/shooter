@@ -28,6 +28,11 @@ public class receiveDamage : MonoBehaviour
     private int maxHealth;
     private bool isDead = false;
 
+    //musica
+    [Header("Sonido al morir")]
+    public AudioSource deathAudioSource;
+    public AudioClip deathClip;
+
     void Start()
     {
         if (enemyNavigation == null)
@@ -64,14 +69,14 @@ public class receiveDamage : MonoBehaviour
             escala = 1f;
             damageToPlayer = 10;
         }
-        else if (CompareTag("EnemyStrong"))
+        else if (CompareTag("EnemyTank"))
         {
             health = 250;
             speed = 1.8f;
             escala = 1.4f;
             damageToPlayer = 20;
         }
-        else if (CompareTag("EnemySpeed"))
+        else if (CompareTag("EnemyFast"))
         {
             health = 50;
             speed = 6.5f;
@@ -150,5 +155,12 @@ public class receiveDamage : MonoBehaviour
 
         if (enemyNavigation != null)
             enemyNavigation.Die();
+
+        // Reproduce el sonido de muerte si está configurado
+        if (deathAudioSource != null && deathClip != null)
+            if (deathAudioSource != null && deathClip != null)
+            {
+                deathAudioSource.PlayOneShot(deathClip);
+            }
     }
 }
