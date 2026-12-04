@@ -28,10 +28,14 @@ public class receiveDamage : MonoBehaviour
     private int maxHealth;
     private bool isDead = false;
 
-    //musica
     [Header("Sonido al morir")]
     public AudioSource deathAudioSource;
     public AudioClip deathClip;
+
+    [Header("Partículas al morir")]
+    public ParticleSystem deathParticlesPrefab;
+    public Vector3 particleOffset = new Vector3(0f, 1f, 0f);
+    public float particleDestroyDelay = 3f;
 
     void Start()
     {
@@ -104,11 +108,21 @@ public class receiveDamage : MonoBehaviour
         Vector3 posJugador = new Vector3(playerTransform.position.x, 0f, playerTransform.position.z);
         float distancia = Vector3.Distance(posEnemigo, posJugador);
 
-        // Si está dentro del alcance y pasó el cooldown, aplica el daño directo
-        if (distancia <= alcanceAtaqueReal && Time.time >= nextAttackTime)
+        if (distancia <= alcanceAtaqueReal)
         {
-            nextAttackTime = Time.time + cooldownAtaque;
-            playerManager.TakeDamage(damageToPlayer);
+            if (enemyNavigation != null)
+                enemyNavigation.ChangeState(EnemyNavigation.EnemyState.Attacking);
+
+            if (Time.time >= nextAttackTime)
+            {
+                nextAttackTime = Time.time + cooldownAtaque;
+                playerManager.TakeDamage(damageToPlayer);
+            }
+        }
+        else
+        {
+            if (enemyNavigation != null && enemyNavigation.currentState == EnemyNavigation.EnemyState.Attacking)
+                enemyNavigation.ChangeState(EnemyNavigation.EnemyState.Chasing);
         }
     }
 
@@ -143,12 +157,15 @@ public class receiveDamage : MonoBehaviour
 
     private void Die()
     {
+        if (isDead) return;
         isDead = true;
 
         foreach (Collider col in GetComponents<Collider>())
         {
             col.enabled = false;
         }
+
+        SpawnDeathParticles();
 
         if (animator != null)
             animator.SetTrigger("Die");
@@ -158,9 +175,26 @@ public class receiveDamage : MonoBehaviour
 
         // Reproduce el sonido de muerte si está configurado
         if (deathAudioSource != null && deathClip != null)
-            if (deathAudioSource != null && deathClip != null)
-            {
-                deathAudioSource.PlayOneShot(deathClip);
-            }
+        {
+            deathAudioSource.PlayOneShot(deathClip);
+        }
+    }
+
+    private void SpawnDeathParticles()
+    {
+        if (deathParticlesPrefab == null) return;
+
+        Vector3 spawnPos = transform.position + particleOffset;
+        ParticleSystem spawnedParticles = Instantiate(deathParticlesPrefab, spawnPos, Quaternion.identity);
+
+        // Opcional: ajusta tamaño según el Tag del enemigo
+        float mult = 1f;
+        if (CompareTag("EnemyTank")) mult = 1.4f;
+        else if (CompareTag("EnemyFast")) mult = 0.8f;
+
+        spawnedParticles.transform.localScale = Vector3.one * mult;
+        spawnedParticles.Play();
+
+        Destroy(spawnedParticles.gameObject, particleDestroyDelay);
     }
 }
