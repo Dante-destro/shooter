@@ -196,6 +196,7 @@ public class receiveDamage : MonoBehaviour
         spawnedParticles.Play();
 
         Destroy(spawnedParticles.gameObject, particleDestroyDelay);
-        .
+        
+
     }
 }
