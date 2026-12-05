@@ -263,7 +263,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &9056310857279257480
 Transform:
   m_ObjectHideFlags: 0
@@ -383,8 +383,14 @@ MonoBehaviour:
   cooldownAtaque: 0.8
   enemyNavigation: {fileID: 3969164218162084141}
   animator: {fileID: 0}
+  tiempoDesaparecer: 2.5
   deathAudioSource: {fileID: 3785504058155955208}
   deathClip: {fileID: 8300000, guid: 7ec2c2ce1ccae8a44a2e9208cf64b77f, type: 3}
+  deathParticlesPrefab: {fileID: 198175801688348628, guid: 25c7aa9ad705fe143a4d71c1c8deb7d4, type: 3}
+  particleOffset: {x: 0, y: 1, z: 0}
+  particleDestroyDelay: 3
+  dropPrefab: {fileID: 3466317554856811626, guid: 5a7dc543715992446af055115683f3fd, type: 3}
+  dropOffset: {x: 0, y: 0.5, z: 0}
 --- !u!195 &5981723290768336148
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -419,6 +425,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9abe475e4c3267646b48f162a5254b0d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::enemiNavigator
+  currentState: 0
+  chaseRange: 18
+  loseTargetRange: 24
   agent: {fileID: 0}
   target: {fileID: 0}
   enemyAnimator: {fileID: 0}
@@ -426,8 +435,6 @@ MonoBehaviour:
   audioSource: {fileID: 3785504058155955208}
   walkClip: {fileID: 8300000, guid: 22cb63c61f7f233409013ab092db5ba7, type: 3}
   stepInterval: 0.45
-  updateTargetInterval: 0.2
-  deathAnimationDuration: 5.2
 --- !u!82 &3785504058155955208
 AudioSource:
   m_ObjectHideFlags: 0
