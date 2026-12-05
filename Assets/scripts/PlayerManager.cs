@@ -117,6 +117,18 @@ public class PlayerManager : MonoBehaviour
     public AudioSource deathAudioSource;
     public AudioClip deathClip;
 
+    [Header("Sonido al recoger moneda")]
+    public AudioSource coinAudioSource;
+    public AudioClip coinPickupClip;
+
+    public void PlayCoinSound()
+    {
+        if (coinAudioSource != null && coinPickupClip != null)
+        {
+            coinAudioSource.PlayOneShot(coinPickupClip);
+        }
+    }
+
     void Start()
     {
         currentHealth = maxHealth;
