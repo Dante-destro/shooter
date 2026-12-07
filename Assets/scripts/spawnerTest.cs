@@ -43,6 +43,7 @@ public class spawnerTest : MonoBehaviour
         {
             nextSpawnTime = Time.time + spawnCooldown;
         }
+        Destroy(gameObject, 3f);
     }
 
     void Update()
@@ -60,5 +61,6 @@ public class spawnerTest : MonoBehaviour
 
         Vector3 posicionFinal = usarPosicionPersonalizada ? spawnposition : transform.position;
         Instantiate(objectToSpawn, posicionFinal, transform.rotation);
+
     }
 }

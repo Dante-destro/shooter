@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -7,104 +6,127 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance;
 
     [Header("Paneles de UI")]
+    public GameObject mainMenuPanel;
+    public GameObject hudPanel;
+    public GameObject pauseMenuPanel;
     public GameObject victoryPanel;
     public GameObject defeatPanel;
-    public GameObject hudPanel;
 
-    [Header("Menús Nuevos")]
-    public GameObject mainMenuPanel;
-    public GameObject pauseMenuPanel;
+    [Header("Configuración de Escenas")]
+    public string nombreEscenaMenu = "";
 
-    private bool isGameOver = false;
-    private bool isPaused = false;
+    public bool isPaused { get; private set; }
+    public bool isGameOver { get; private set; }
+    public bool enMenuInicial { get; private set; }
 
     void Awake()
     {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else if (Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
     }
 
     void Start()
     {
-        if (pauseMenuPanel) pauseMenuPanel.SetActive(false);
+        isPaused = false;
+        isGameOver = false;
 
-        // Si existe un Menú Principal activo al iniciar, arranca pausado en el menú
-        if (mainMenuPanel != null && mainMenuPanel.activeSelf)
+        if (pauseMenuPanel) pauseMenuPanel.SetActive(false);
+        if (victoryPanel) victoryPanel.SetActive(false);
+        if (defeatPanel) defeatPanel.SetActive(false);
+
+        bool tieneMenuActivo = mainMenuPanel != null && mainMenuPanel.activeSelf;
+
+        if (tieneMenuActivo)
         {
+            enMenuInicial = true;
+            if (hudPanel) hudPanel.SetActive(false);
             Time.timeScale = 0f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            if (hudPanel) hudPanel.SetActive(false);
         }
         else
         {
-            Time.timeScale = 1f;
-            if (victoryPanel) victoryPanel.SetActive(false);
-            if (defeatPanel) defeatPanel.SetActive(false);
+            enMenuInicial = false;
             if (hudPanel) hudPanel.SetActive(true);
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
 
-        // Inicia la corrutina que escucha la tecla Escape durante toda la partida
-        StartCoroutine(EscucharTeclaPausa());
+        PlayerManager player = FindFirstObjectByType<PlayerManager>();
+        if (player != null) player.ActualizarTextosGuardado();
     }
 
-    // Corrutina para pausar / reanudar con Escape
-    private IEnumerator EscucharTeclaPausa()
+    void Update()
     {
-        while (true)
+        if (isGameOver || enMenuInicial) return;
+
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
-            // Solo permite pausar si no terminó la partida y no estás en el Menú Principal
-            bool enMenuPrincipal = (mainMenuPanel != null && mainMenuPanel.activeSelf);
-
-            if (!isGameOver && !enMenuPrincipal && Input.GetKeyDown(KeyCode.Escape))
-            {
-                if (isPaused)
-                    ReanudarJuego();
-                else
-                    PausarJuego();
-            }
-
-            // Espera al siguiente frame (funciona incluso cuando Time.timeScale == 0)
-            yield return null;
+            if (isPaused) ResumeGame();
+            else PauseGame();
         }
     }
 
-    public void PausarJuego()
+    // Conectar al botón "Jugar / Play" del menú inicial
+    public void IniciarJuego()
     {
-        isPaused = true;
-        Time.timeScale = 0f;
-
-        if (hudPanel) hudPanel.SetActive(false);
-        if (pauseMenuPanel) pauseMenuPanel.SetActive(true);
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-    }
-
-    public void ReanudarJuego()
-    {
+        enMenuInicial = false;
         isPaused = false;
-        Time.timeScale = 1f;
+        isGameOver = false;
 
+        if (mainMenuPanel) mainMenuPanel.SetActive(false);
         if (pauseMenuPanel) pauseMenuPanel.SetActive(false);
+        if (victoryPanel) victoryPanel.SetActive(false);
+        if (defeatPanel) defeatPanel.SetActive(false);
         if (hudPanel) hudPanel.SetActive(true);
 
+        PlayerManager player = FindFirstObjectByType<PlayerManager>();
+        if (player != null) player.ActualizarTextosGuardado();
+
+        Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
 
-    public void StartGame()
+    public void PauseGame()
     {
-        Time.timeScale = 1f;
-        isGameOver = false;
+        if (isGameOver || enMenuInicial) return;
+
+        isPaused = true;
+
+        PlayerManager player = FindFirstObjectByType<PlayerManager>();
+        if (player != null)
+        {
+            player.GuardarDatosPartida();
+            player.ActualizarTextosGuardado();
+        }
+
+        if (hudPanel) hudPanel.SetActive(false);
+        if (pauseMenuPanel) pauseMenuPanel.SetActive(true);
+
+        Time.timeScale = 0f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public void ResumeGame()
+    {
         isPaused = false;
 
-        if (mainMenuPanel) mainMenuPanel.SetActive(false);
+        if (pauseMenuPanel) pauseMenuPanel.SetActive(false);
         if (victoryPanel) victoryPanel.SetActive(false);
         if (defeatPanel) defeatPanel.SetActive(false);
-        if (pauseMenuPanel) pauseMenuPanel.SetActive(false);
         if (hudPanel) hudPanel.SetActive(true);
 
+        Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -114,14 +136,25 @@ public class GameManager : MonoBehaviour
         if (isGameOver) return;
         isGameOver = true;
         isPaused = false;
+        enMenuInicial = false;
+
+        PlayerManager player = FindFirstObjectByType<PlayerManager>();
+        if (player != null)
+        {
+            player.GuardarDatosPartida();
+            player.ActualizarTextosGuardado();
+        }
 
         if (hudPanel) hudPanel.SetActive(false);
         if (pauseMenuPanel) pauseMenuPanel.SetActive(false);
+        if (defeatPanel) defeatPanel.SetActive(false);
         if (victoryPanel) victoryPanel.SetActive(true);
 
+        if (player != null) player.ActualizarTextosGuardado();
+
+        Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        Time.timeScale = 0f;
     }
 
     public void TriggerDefeat()
@@ -129,36 +162,74 @@ public class GameManager : MonoBehaviour
         if (isGameOver) return;
         isGameOver = true;
         isPaused = false;
+        enMenuInicial = false;
+
+        PlayerManager player = FindFirstObjectByType<PlayerManager>();
+        if (player != null)
+        {
+            player.GuardarDatosPartida();
+            player.ActualizarTextosGuardado();
+        }
 
         if (hudPanel) hudPanel.SetActive(false);
         if (pauseMenuPanel) pauseMenuPanel.SetActive(false);
+        if (victoryPanel) victoryPanel.SetActive(false);
         if (defeatPanel) defeatPanel.SetActive(true);
 
+        if (player != null) player.ActualizarTextosGuardado();
+
+        Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        Time.timeScale = 0f;
     }
 
-    // --- BOTÓN 1: REINICIAR ---
+    // Botón "Reiniciar": borra guardado y recarga la escena
     public void RestartGame()
     {
-        Time.timeScale = 1f;
+        PlayerManager player = FindFirstObjectByType<PlayerManager>();
+        if (player != null) player.ReiniciarEstadisticasGuardadas();
+
         isPaused = false;
         isGameOver = false;
+        enMenuInicial = false;
+        Time.timeScale = 1f;
+
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
-    // --- BOTÓN 2: IR AL MENÚ PRINCIPAL ---
-    public void IrAlMenuPrincipal()
+    // Botón "Menú Inicial": borra guardado y vuelve al menú
+    public void IrAlMenuInicial()
     {
-        Time.timeScale = 1f;
+        PlayerManager player = FindFirstObjectByType<PlayerManager>();
+        if (player != null) player.ReiniciarEstadisticasGuardadas();
+
         isPaused = false;
         isGameOver = false;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-    }
 
-    public void QuitGame()
-    {
-        Application.Quit();
+        if (!string.IsNullOrWhiteSpace(nombreEscenaMenu))
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(nombreEscenaMenu);
+        }
+        else if (mainMenuPanel != null)
+        {
+            enMenuInicial = true;
+            if (pauseMenuPanel) pauseMenuPanel.SetActive(false);
+            if (victoryPanel) victoryPanel.SetActive(false);
+            if (defeatPanel) defeatPanel.SetActive(false);
+            if (hudPanel) hudPanel.SetActive(false);
+            mainMenuPanel.SetActive(true);
+
+            if (player != null) player.ActualizarTextosGuardado();
+
+            Time.timeScale = 0f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
     }
 }
